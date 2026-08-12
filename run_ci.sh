@@ -7,14 +7,15 @@ function cur_dir() {
 export SCRIPTS_PATH=$(cur_dir)
 echo scripts path is ${SCRIPTS_PATH}
 
-. ${SCRIPTS_PATH}/utils.sh
-. ${SCRIPTS_PATH}/libs.sh
-
-
 DEVSTACK_PATH=${HOME}/devstack
 STACK_PATH=/opt/stack
 TEMPEST_PATH=${STACK_PATH}/tempest
 LOGS_PATH=${WORKSPACE}/logs
+
+. ${SCRIPTS_PATH}/utils.sh
+. ${SCRIPTS_PATH}/libs.sh
+. ${SCRIPTS_PATH}/cinder_tempest_plugin/libs.sh
+
 
 
 function main() {
@@ -59,10 +60,18 @@ function main() {
         echo_summary_datetime "Smoke Tempest tests failed!  "
         failure_exit
     fi
+
     if run_storage_tempest; then
         echo_summary_datetime "Storage Tempest tests completed successfully!  "
     else
         echo_summary_datetime "Storage Tempest tests failed!  "
+        failure_exit
+    fi
+
+    if run_cinder_tempest_plugin; then
+        echo_summary_datetime "Cinder Tempest Plugin tests Complete successuflly!  "
+    else
+        echo_summary_datetime "Cinder Tempest Plugin tests failed!  "
         failure_exit
     fi
 
