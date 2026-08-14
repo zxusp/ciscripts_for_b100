@@ -1,6 +1,7 @@
 
 GIT_URL="ssh://xuemzh@review.opendev.org:29418/openstack/cinder-tempest-plugin"
 workdir="${STACK_PATH}/cinder-tempest-plugin"
+tempest_path="${STACK_PATH}/tempest"
 
 pull_cinder_tempest_plugin() {    
     if [ -d ${workdir} ]; then
@@ -27,11 +28,13 @@ run_cinder_tempest_plugin() {
     
     pull_cinder_tempest_plugin || return 1
 
-    mkdir -p ${LOGS_PATH}/cinder_tempest_plugin
-    pushd ${workdir}
-
-    ${DRY_RUN} tox -e all -- cinder_tempest_plugin >${LOGS_PATH}/cinder_tempest_plugin/cinder_tempest_plugin.log 2>&1
+    pushd ${tempest_path}    
+    ${DRY_RUN} . .tox/venv/bin/activate
+    ${DRY_RUN} pip install -e ${workdir} >${LOGS_PATH}/cinder_tempest_plugin/install.log 2>&1
+    ${DRY_RUN} tempest run --regex cinder_tempest_plugin >${LOGS_PATH}/cinder_tempest_plugin/cinder_tempest_plugin.log 2>&1
     result=$?
+
+    ${DRY_RUN} deactivate
     popd
     return ${result}
 }
