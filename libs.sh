@@ -32,12 +32,73 @@ function save_logs() {
     return ${result}
 }
 
+checkout_project() {
+    local project=$1
+    local branch=$2
+
+    mkdir -p ${DEVSTACK_PATH}/${project}
+    pushd ${DEVSTACK_PATH}/${project}
+
+    if [ ! -d .git ]; then
+        git init || { popd; return 1; }
+        git remote add origin https://opendev.org/openstack/${project}.git || { popd; return 1; }
+    fi
+
+    git fetch origin ${branch} || { popd; return 1; }
+    git checkout -f FETCH_HEAD || { popd; return 1; }
+
+    popd
+    return 0
+}
+
+checkout_projects=(
+    "requirements"
+    "nova"
+    "cinder"
+    "glance"
+    "os-brick"
+    "keystone"
+    "neutron"
+    "horizon"
+    "tempest"
+)
+
+pull_projects=(
+    "os-testr"
+    "os-test-images"
+    "placement"
+    "novnc"
+)
+
+function checkout_allprojects() {
+    for project in "${checkout_projects[@]}"; do
+        checkout_project ${project} ${GERRIT_BRANCH} || return 1
+    done
+    return 0
+}
+
+checkout_devstack() {
+    if [ ! -d .git ]; then
+        git init || return 1
+        git remote add origin https://opendev.org/openstack/devstack.git || return 1
+        return 1
+    fi
+
+    git fetch origin master || return 1
+    git checkout -f origin/master || return 1
+    return 0
+}
 
 function install_devstack() {
     local result=0
-    pushd ${DEVSTACK_PATH}
 
+    mkdir -p ${DEVSTACK_PATH}
     mkdir -p ${LOGS_PATH}/devstack
+
+    pushd ${DEVSTACK_PATH}
+    checkout_devstack &>${LOGS_PATH}/devstack/checkout_devstack.log || { popd; return 1; }
+
+
     cp ${SCRIPTS_PATH}/local.conf ./
     cp ./local.conf ${LOGS_PATH}/devstack
 
@@ -48,6 +109,9 @@ function install_devstack() {
     rm -rf ${STACK_PATH}/logs/* 
     echo Devstack Cleaned
 
+    checkout_allprojects &>${LOGS_PATH}/devstack/checkout_allprojects.log || { popd; return 1; }
+
+    # update change and run stack.sh to install devstack
     ${DRY_RUN} ${SCRIPTS_PATH}/install_with_gerrit.sh >${LOGS_PATH}/devstack/install.log 2>&1
     result=$?
     

@@ -1,6 +1,8 @@
 export WORKSPACE=/workspaces
 
-export GERRIT_BRANCH=main
+export DEVSTACK_PATH=${WORKSPACE}/devstack
+
+export GERRIT_BRANCH=master
 export GERRIT_CHANGE_NUMBER=12345
 export GERRIT_PATCHSET_NUMBER=3
 
