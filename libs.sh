@@ -46,6 +46,8 @@ checkout_project() {
 
     git fetch origin ${branch} || { popd; return 1; }
     git checkout -f FETCH_HEAD || { popd; return 1; }
+    echo "Checkout ${project} ${branch} success $(git log -1 --pretty=format:"%h %s")"
+    echo ""
 
     popd
     return 0
@@ -72,7 +74,7 @@ pull_projects=(
 
 function checkout_allprojects() {
     for project in "${checkout_projects[@]}"; do
-        checkout_project ${project} ${GERRIT_BRANCH} || return 1
+        checkout_project "${project}" "${GERRIT_BRANCH}" || return 1
     done
     return 0
 }
