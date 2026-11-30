@@ -85,6 +85,7 @@ function failure_exit() {
     save_logs
     exit 1
 }
+
 function success_exit() {
     echo_summary_msg "## Finish"
     echo_summary_datetime "Build ${BUILD_NUMBER} completed successfully!  "

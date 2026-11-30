@@ -1,8 +1,12 @@
 
+declare -g LOG_START_TIME
 
-function init_logs() {    
+function init_logs() {
     rm -rf ${LOGS_PATH}
     mkdir -p ${LOGS_PATH}
+
+    LOG_START_TIME=$(date '+%Y-%m-%d %H:%M:%S')
+    copy_etc
 }
 
 
@@ -10,21 +14,23 @@ function copy_push_logs() {
     local target_dir=${WORKSPACE}/logs_for_b100/logs/${GERRIT_CHANGE_NUMBER}
 
     mkdir -p ${target_dir}
-    pushd ${target_dir} || return 1
+    (
+        cd ${target_dir} || return 1
 
-    git reset --hard
-    git pull
-    git rm -rf *
-    cp -r ${LOGS_PATH}/* ${target_dir}/
-    git add .
-    git commit -m "Build ${BUILD_NUMBER} logs for ${GERRIT_BRANCH} change ${GERRIT_CHANGE_NUMBER}:${GERRIT_PATCHSET_NUMBER}"
-    git push
-    popd
+        git reset --hard
+        git pull
+        git rm -rf *
+        cp -a ${LOGS_PATH}/* ${target_dir}/
+        git add .
+        git commit -m "Build ${BUILD_NUMBER} logs for ${GERRIT_BRANCH} change ${GERRIT_CHANGE_NUMBER}:${GERRIT_PATCHSET_NUMBER}"
+        git push
+    )
 }
 
 function save_logs() {
     local result=0
-    if [ -n "${GERRIT_CHANGE_NUMBER}" ]; then 
+    if [ -n "${GERRIT_CHANGE_NUMBER}" ]; then
+      copy_openstack_running_logs
       copy_push_logs || return 1
     else
       echo None Gerrit Change Skip Save Logs
@@ -155,3 +161,38 @@ function run_storage_tempest() {
     return ${result}
 }
 
+etc_components=(
+    cinder
+    glance
+    keystone
+    neutron
+)
+
+function copy_etc() {
+    local component
+    local source_path
+    local dest_path="${LOGS_PATH}/etc"
+    local copy_log_file="${dest_path}/copy_etc.log"
+
+    mkdir -p "${dest_path}"
+    {
+        for component in "${etc_components[@]}"; do
+            source_path="/etc/${component}"
+            if [[ -d "${source_path}" ]]; then
+                cp -r --no-preserve=ownership "${source_path}" "${dest_path}"
+            else
+                echo "skip: ${source_path} not exists"
+            fi
+        done
+    }>"${copy_log_file}" 2>&1
+}
+
+function copy_openstack_running_logs() {
+    local dest_path="${LOGS_PATH}/openstack"
+    local copy_log_file="${dest_path}/copy_open_stack_running.log"
+
+    mkdir -p "${dest_path}"
+    {
+        journalctl --no-pager -u devstack@c-vol.service --since "${LOG_START_TIME}" > "${dest_path}/c-vol-full.log"
+    } >"${copy_log_file}" 2>&1
+}
