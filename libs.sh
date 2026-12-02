@@ -187,12 +187,25 @@ function copy_etc() {
     }>"${copy_log_file}" 2>&1
 }
 
+servers=(
+    c-sch
+    c-vol
+    keystone
+    placement-api
+    n-sch
+    n-cpu
+    neutron-api
+    etcd
+    dstat
+)
 function copy_openstack_running_logs() {
     local dest_path="${LOGS_PATH}/openstack"
     local copy_log_file="${dest_path}/copy_open_stack_running.log"
 
     mkdir -p "${dest_path}"
     {
-        journalctl --no-pager -u devstack@c-vol.service --since "${LOG_START_TIME}" > "${dest_path}/c-vol-full.log"
+        for server_name in "${servers[@]}"; do
+            journalctl --no-pager -u "devstack@${server_name}.service" --since "${LOG_START_TIME}" > "${dest_path}/${server_name}.log"
+        done
     } >"${copy_log_file}" 2>&1
 }
