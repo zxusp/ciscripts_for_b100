@@ -6,7 +6,6 @@ function init_logs() {
     mkdir -p ${LOGS_PATH}
 
     LOG_START_TIME=$(date '+%Y-%m-%d %H:%M:%S')
-    copy_etc
 }
 
 
@@ -124,6 +123,7 @@ function install_devstack() {
     result=$?
     
     popd
+    copy_etc
     return ${result}
 }
 
